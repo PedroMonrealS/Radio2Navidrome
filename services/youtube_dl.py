@@ -6,7 +6,7 @@ import yt_dlp
 from database import get_db_connection
 from services.navidrome import get_navidrome_params, NAVIDROME_URL
 
-METUBE_URL = os.environ.get("METUBE_URL", "https://yt.pmgha.duckdns.org").rstrip("/")
+METUBE_URL = os.environ.get("METUBE_URL", "http://192.168.100.40:8081").rstrip("/")
 METUBE_MOVER_URL = os.environ.get("METUBE_MOVER_URL", "http://192.168.100.40:5005").rstrip("/")
 
 
