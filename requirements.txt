@@ -4,3 +4,4 @@ thefuzz
 python-Levenshtein
 Flask
 python-dotenv
+yt-dlp
