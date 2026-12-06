@@ -28,8 +28,8 @@ def _move_and_scan_async(song_query: str):
 
 
 def _find_youtube_url(artist: str, title: str):
-    """Busca el primer resultado en YouTube sin descargar nada localmente."""
-    search_query = f"ytsearch1:{artist} {title} audio"
+    """Busca en YouTube priorizando vídeos con duración normal de canción (90s - 600s)."""
+    search_query = f"ytsearch5:{artist} {title} audio"
     ydl_opts = {
         'quiet': True,
         'no_warnings': True,
@@ -41,11 +41,27 @@ def _find_youtube_url(artist: str, title: str):
         entries = info.get('entries') or []
         if not entries:
             return None, None
-        entry = entries[0]
-        video_url = entry.get('url') or entry.get('webpage_url')
+
+        chosen = None
+        for e in entries:
+            dur = e.get('duration') or 0
+            if 90 <= dur <= 600:
+                chosen = e
+                break
+
+        if not chosen:
+            for e in entries:
+                if (e.get('duration') or 0) >= 60:
+                    chosen = e
+                    break
+
+        if not chosen:
+            chosen = entries[0]
+
+        video_url = chosen.get('url') or chosen.get('webpage_url')
         if video_url and not video_url.startswith('http'):
             video_url = f"https://www.youtube.com/watch?v={video_url}"
-        return video_url, entry.get('title')
+        return video_url, chosen.get('title')
 
 
 def download_song_youtube(artist: str, title: str, song_id: int = None):
