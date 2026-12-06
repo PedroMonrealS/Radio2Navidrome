@@ -6,29 +6,26 @@ import tempfile
 import shutil
 
 MUSIC_DIR = os.environ.get("MUSIC_DIR", r"Y:\musica\musica")
+FFMPEG_BIN = shutil.which("ffmpeg") or (r"C:\Program Files\ffmpeg\ffmpeg.exe" if os.path.exists(r"C:\Program Files\ffmpeg\ffmpeg.exe") else "ffmpeg")
 MIN_SILENCE_SEC = 1.5
 NOISE_DB = "-50dB"
 AUDIO_EXTS = {".mp3", ".flac", ".m4a", ".wav"}
 
 
 def get_duration(filepath: str) -> float:
-    cmd = [
-        "ffprobe", "-v", "error",
-        "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1",
-        filepath,
-    ]
+    cmd = [FFMPEG_BIN, "-hide_banner", "-i", filepath]
     res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
-    try:
-        return float(res.stdout.strip())
-    except ValueError:
+    m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", res.stderr)
+    if not m:
         return 0.0
+    h, mins, secs = int(m.group(1)), int(m.group(2)), float(m.group(3))
+    return h * 3600 + mins * 60 + secs
 
 
 def detect_silence_bounds(filepath: str, duration: float):
     """Devuelve (start_trim, end_trim) en segundos si hay silencio >= MIN_SILENCE_SEC."""
     cmd = [
-        "ffmpeg", "-hide_banner", "-i", filepath,
+        FFMPEG_BIN, "-hide_banner", "-i", filepath,
         "-af", f"silencedetect=noise={NOISE_DB}:d={MIN_SILENCE_SEC}",
         "-f", "null", "-",
     ]
@@ -63,7 +60,7 @@ def trim_file(filepath: str, trim_start: float, trim_end: float) -> bool:
     os.close(fd)
     try:
         cmd = [
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            FFMPEG_BIN, "-y", "-hide_banner", "-loglevel", "error",
             "-i", filepath,
             "-ss", f"{trim_start:.3f}",
             "-to", f"{trim_end:.3f}",
