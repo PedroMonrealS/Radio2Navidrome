@@ -14,7 +14,7 @@ AUDIO_EXTS = {".mp3", ".flac", ".m4a", ".wav"}
 
 def get_duration(filepath: str) -> float:
     cmd = [FFMPEG_BIN, "-hide_banner", "-i", filepath]
-    res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", res.stderr)
     if not m:
         return 0.0
@@ -29,7 +29,7 @@ def detect_silence_bounds(filepath: str, duration: float):
         "-af", f"silencedetect=noise={NOISE_DB}:d={MIN_SILENCE_SEC}",
         "-f", "null", "-",
     ]
-    res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
     stderr = res.stderr
 
     starts = [float(m.group(1)) for m in re.finditer(r"silence_start:\s*([0-9.]+)", stderr)]
@@ -69,7 +69,7 @@ def trim_file(filepath: str, trim_start: float, trim_end: float) -> bool:
             "-map_metadata", "0",
             tmp_path,
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
         if res.returncode == 0 and os.path.exists(tmp_path) and os.path.getsize(tmp_path) > 1024:
             shutil.move(tmp_path, filepath)
             return True
