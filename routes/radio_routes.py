@@ -23,6 +23,7 @@ from services.lidarr import (
     start_batch_request_lidarr,
     get_lidarr_batch_status
 )
+from services.youtube_dl import download_song_youtube
 from services.auditor import (
     audit_library,
     sync_aceptadas_to_libreria,
@@ -298,6 +299,27 @@ def send_lidarr(song_id):
     except Exception as e:
         pass
         
+    if request.args.get('ajax'):
+        return jsonify({"success": False, "message": "Error interno"})
+    return redirect(url_for('.index', tab='descargar'))
+
+@radio_bp.route('/download_yt/<int:song_id>')
+def download_yt(song_id):
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT title, artist FROM canciones_descubiertas WHERE id = %s", (song_id,))
+        row = cursor.fetchone()
+        conn.close()
+
+        if row:
+            success, msg = download_song_youtube(row['artist'], row['title'], song_id=song_id)
+            if request.args.get('ajax'):
+                return jsonify({"success": success, "message": msg})
+            return redirect(url_for('.index', tab='descargar'))
+    except Exception as e:
+        print(f"Error en /download_yt/{song_id}: {e}")
+
     if request.args.get('ajax'):
         return jsonify({"success": False, "message": "Error interno"})
     return redirect(url_for('.index', tab='descargar'))

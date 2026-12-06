@@ -1948,12 +1948,19 @@
                                     <button onclick="performAction('/delete/{{ song.id }}?tab=rechazadas', this)" class="btn btn-danger">🗑️ Borrar</button>
                                 {% elif tab == 'descargar' %}
                                     <button onclick="performAction('/delete/{{ song.id }}', this)" class="btn btn-danger">🗑️ Borrar</button>
-                                    {% if song.lidarr_status == 'enviado' %}
+                                    {% if song.lidarr_status == 'descargado_yt' %}
                                         <span class="btn status-badge" data-id="{{ song.id }}" style="background: rgba(34, 197, 94, 0.2); color: var(--accent-green); border: 1px solid var(--accent-green); cursor: default;">
-                                            ✅ Solicitado a Lidarr
+                                            ✅ Descargada (YT)
                                         </span>
                                     {% else %}
-                                        <button onclick="performAction('/send_lidarr/{{ song.id }}', this, false)" class="btn btn-info">🛸 Pedir a Lidarr</button>
+                                        {% if song.lidarr_status == 'enviado' %}
+                                            <span class="btn status-badge" data-id="{{ song.id }}" style="background: rgba(34, 197, 94, 0.2); color: var(--accent-green); border: 1px solid var(--accent-green); cursor: default;">
+                                                ✅ Solicitado a Lidarr
+                                            </span>
+                                        {% else %}
+                                            <button onclick="performAction('/send_lidarr/{{ song.id }}', this, false)" class="btn btn-info">🛸 Pedir a Lidarr</button>
+                                        {% endif %}
+                                        <button onclick="performAction('/download_yt/{{ song.id }}', this, false)" class="btn" style="background: linear-gradient(135deg, #ef4444, #dc2626); color: white; border: none;" title="Descargar MP3 directo desde YouTube al NAS">🎵 Descargar YT</button>
                                     {% endif %}
                                 {% elif tab == 'playlist' %}
                                     <button onclick="performAction('/add_to_navidrome_playlist/{{ song.id }}', this)" class="btn btn-success">➕ Añadir a Navidrome</button>
