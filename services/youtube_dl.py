@@ -10,14 +10,23 @@ METUBE_URL = os.environ.get("METUBE_URL", "http://192.168.100.40:8081").rstrip("
 METUBE_MOVER_URL = os.environ.get("METUBE_MOVER_URL", "http://192.168.100.40:5005").rstrip("/")
 
 
-def _move_and_scan_async(song_query: str):
-    """Espera a que MeTube termine, llama a la API mover en la Pi y escanea Navidrome."""
+def _move_and_scan_async(song_query: str, video_url: str = None):
+    """Espera a que MeTube termine, llama a la API mover en la Pi, limpia historial de MeTube y escanea Navidrome."""
     for _ in range(12):  # hasta ~60 segundos
         time.sleep(5)
         try:
             r = requests.post(f"{METUBE_MOVER_URL}/move", json={"song": song_query}, timeout=10)
             if r.status_code == 200 and r.json().get("success"):
                 print(f"[MeTubeMover] Movida al NAS: {r.json().get('moved')}")
+                if video_url:
+                    try:
+                        requests.post(
+                            f"{METUBE_URL}/delete",
+                            json={"ids": [video_url], "where": "done"},
+                            timeout=8,
+                        )
+                    except Exception:
+                        pass
                 try:
                     requests.get(f"{NAVIDROME_URL}/rest/startScan.view", params=get_navidrome_params(), timeout=8)
                 except Exception:
@@ -98,7 +107,7 @@ def download_song_youtube(artist: str, title: str, song_id: int = None):
             except Exception as db_err:
                 print(f"[MeTube] Error actualizando BD para {song_id}: {db_err}")
 
-        threading.Thread(target=_move_and_scan_async, args=(f"{artist} {title}",), daemon=True).start()
+        threading.Thread(target=_move_and_scan_async, args=(f"{artist} {title}", video_url), daemon=True).start()
         return True, f"Enviada a MeTube: {yt_title or video_url}"
     except Exception as e:
         print(f"[MeTube] Error enviando '{artist} - {title}': {e}")
