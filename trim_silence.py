@@ -8,6 +8,7 @@ import shutil
 MUSIC_DIR = os.environ.get("MUSIC_DIR", r"Y:\musica\musica")
 FFMPEG_BIN = shutil.which("ffmpeg") or (r"C:\Program Files\ffmpeg\ffmpeg.exe" if os.path.exists(r"C:\Program Files\ffmpeg\ffmpeg.exe") else "ffmpeg")
 MIN_SILENCE_SEC = 1.5
+MID_SILENCE_MIN_SEC = 5.0
 NOISE_DB = "-50dB"
 AUDIO_EXTS = {".mp3", ".flac", ".m4a", ".wav"}
 
@@ -51,7 +52,16 @@ def detect_silence_bounds(filepath: str, duration: float):
             trim_end = min(duration, last_start + 0.15)
 
     has_trim = (trim_start > 0.2) or (duration - trim_end > 0.2)
-    return has_trim, trim_start, trim_end
+
+    # Detectar silencios largos en mitad de la canción (posible archivo mal grabado/cortado)
+    mid_silences = []
+    for i, s in enumerate(starts):
+        e = ends[i] if i < len(ends) else duration
+        seg_dur = e - s
+        if s > 2.0 and e < (duration - 2.0) and seg_dur >= MID_SILENCE_MIN_SEC:
+            mid_silences.append((s, e, seg_dur))
+
+    return has_trim, trim_start, trim_end, mid_silences
 
 
 def trim_file(filepath: str, trim_start: float, trim_end: float) -> bool:
@@ -87,6 +97,7 @@ def main():
 
     scanned = 0
     trimmed = 0
+    broken_files = []
 
     for root, _, files in os.walk(MUSIC_DIR):
         for fname in files:
@@ -99,7 +110,12 @@ def main():
             if dur <= 10.0:
                 continue
 
-            has_trim, t_start, t_end = detect_silence_bounds(fpath, dur)
+            has_trim, t_start, t_end, mid_silences = detect_silence_bounds(fpath, dur)
+            if mid_silences:
+                detalle = ", ".join(f"{s:.1f}s-{e:.1f}s ({d:.1f}s)" for s, e, d in mid_silences)
+                print(f"[POSIBLE CORTE / SILENCIO EN MITAD] {fname} -> {detalle}")
+                broken_files.append(f"{fpath} | {detalle}")
+
             if has_trim:
                 cut_ini = t_start
                 cut_fin = dur - t_end
@@ -111,7 +127,13 @@ def main():
                     else:
                         print(f"   ❌ Error recortando")
 
-    print(f"\nResumen: {scanned} archivos analizados, {trimmed} recortados.")
+    if broken_files:
+        report_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "canciones_con_cortes.txt")
+        with open(report_path, "w", encoding="utf-8") as rf:
+            rf.write("\n".join(broken_files))
+        print(f"\n⚠️  {len(broken_files)} canciones con silencios largos en mitad guardadas en: {report_path}")
+
+    print(f"\nResumen: {scanned} archivos analizados, {trimmed} recortados, {len(broken_files)} con posibles cortes.")
     if not apply_changes:
         print("Para aplicar los recortes reales, ejecuta: python trim_silence.py --apply")
 
