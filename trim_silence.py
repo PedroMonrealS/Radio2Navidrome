@@ -81,8 +81,15 @@ def trim_file(filepath: str, trim_start: float, trim_end: float) -> bool:
         ]
         res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
         if res.returncode == 0 and os.path.exists(tmp_path) and os.path.getsize(tmp_path) > 1024:
+            try:
+                os.chmod(filepath, 0o666)
+            except Exception:
+                pass
             shutil.move(tmp_path, filepath)
             return True
+        return False
+    except Exception as e:
+        print(f"   ⚠️ Error al reemplazar archivo: {e}")
         return False
     finally:
         if os.path.exists(tmp_path):
