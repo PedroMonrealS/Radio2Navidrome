@@ -387,52 +387,6 @@ def download_yt(song_id):
         return jsonify({"success": False, "message": "Error interno"})
     return redirect(url_for('.index', tab='descargar'))
 
-@radio_bp.route('/download_all_yt_pending')
-def download_all_yt_pending():
-    def _batch_yt_worker():
-        try:
-            conn = get_db_connection()
-            cursor = conn.cursor(dictionary=True)
-            cursor.execute("SELECT id, title, artist FROM canciones_descubiertas WHERE estado = 'aceptada' AND (lidarr_status IS NULL OR lidarr_status != 'descargado_yt') ORDER BY id DESC")
-            rows = cursor.fetchall()
-            conn.close()
-            for r in rows:
-                download_song_youtube(r['artist'], r['title'], song_id=r['id'])
-                time.sleep(3)
-        except Exception as e:
-            print(f"Error en descarga masiva YT: {e}")
-
-    import threading
-    threading.Thread(target=_batch_yt_worker, daemon=True).start()
-    return redirect(url_for('.index', tab='descargar'))
-
-@radio_bp.route('/ignore_all_playlist_duplicates')
-def ignore_all_playlist_duplicates():
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT id, title, artist FROM canciones_libreria WHERE en_playlist = FALSE AND ignorar_playlist = FALSE")
-        faltan = cursor.fetchall()
-
-        pl_id = get_target_playlist_id()
-        if pl_id and faltan:
-            r_pl = requests.get(f"{NAVIDROME_URL}/rest/getPlaylist.view", params=get_navidrome_params({'id': pl_id}), timeout=15)
-            pl_entries = r_pl.json().get('subsonic-response', {}).get('playlist', {}).get('entry', [])
-            in_pl_keys = {(clean_text(pe.get('artist', '')), clean_text(pe.get('title', ''))) for pe in pl_entries}
-
-            dup_ids = [
-                row['id'] for row in faltan
-                if (clean_text(row.get('artist', '')), clean_text(row.get('title', ''))) in in_pl_keys
-            ]
-            if dup_ids:
-                placeholders = ','.join(['%s'] * len(dup_ids))
-                cursor.execute(f"UPDATE canciones_libreria SET ignorar_playlist = TRUE WHERE id IN ({placeholders})", tuple(dup_ids))
-                conn.commit()
-        conn.close()
-    except Exception as e:
-        print(f"Error omitiendo duplicados de Falta Playlist: {e}")
-    return redirect(url_for('.index', tab='playlist'))
-
 @radio_bp.route('/send_all_lidarr', methods=['GET', 'POST'])
 def send_all_lidarr():
     success, msg = start_batch_request_lidarr()
