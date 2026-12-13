@@ -1963,8 +1963,15 @@
                                         <button onclick="performAction('/download_yt/{{ song.id }}', this, false)" class="btn" style="background: linear-gradient(135deg, #ef4444, #dc2626); color: white; border: none;" title="Descargar MP3 directo desde YouTube al NAS">🎵 Descargar YT</button>
                                     {% endif %}
                                 {% elif tab == 'playlist' %}
-                                    <button onclick="performAction('/add_to_navidrome_playlist/{{ song.id }}', this)" class="btn btn-success">➕ Añadir a Navidrome</button>
-                                    <button onclick="performAction('/ignore_playlist/{{ song.id }}', this)" class="btn btn-danger">❌ Omitir</button>
+                                    {% if song.ya_en_playlist_duplicado %}
+                                        <span class="btn" style="background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid #f59e0b; cursor: default; font-size: 0.85em;" title="Ya existe en tu playlist: {{ song.playlist_match_path }}">
+                                            ⚠️ Ya en playlist (MP3 duplicado)
+                                        </span>
+                                        <button onclick="performAction('/ignore_playlist/{{ song.id }}', this)" class="btn btn-danger">❌ Omitir (ya está)</button>
+                                    {% else %}
+                                        <button onclick="performAction('/add_to_navidrome_playlist/{{ song.id }}', this)" class="btn btn-success">➕ Añadir a Navidrome</button>
+                                        <button onclick="performAction('/ignore_playlist/{{ song.id }}', this)" class="btn btn-danger">❌ Omitir</button>
+                                    {% endif %}
                                 {% elif tab == 'rotas' %}
                                     {% if song.estado_archivo == 'renombrada' %}
                                         <button onclick="performAction('/fix_renamed/{{ song.id }}', this)" class="btn btn-success">🛠️ Reparar Enlace & Playlist</button>

@@ -167,6 +167,23 @@ def index():
         total_items = count_sin_playlist
         cursor.execute("SELECT * FROM canciones_libreria WHERE en_playlist = FALSE AND ignorar_playlist = FALSE ORDER BY added_at DESC LIMIT %s OFFSET %s", (per_page, offset))
         data = cursor.fetchall()
+        try:
+            pl_id = get_target_playlist_id()
+            if pl_id and data:
+                r_pl = requests.get(f"{NAVIDROME_URL}/rest/getPlaylist.view", params=get_navidrome_params({'id': pl_id}), timeout=10)
+                pl_entries = r_pl.json().get('subsonic-response', {}).get('playlist', {}).get('entry', [])
+                in_pl_map = {}
+                for pe in pl_entries:
+                    k = (clean_text(pe.get('artist', '')), clean_text(pe.get('title', '')))
+                    if k not in in_pl_map:
+                        in_pl_map[k] = pe.get('path') or pe.get('title') or ''
+                for song in data:
+                    k = (clean_text(song.get('artist', '')), clean_text(song.get('title', '')))
+                    if k in in_pl_map:
+                        song['ya_en_playlist_duplicado'] = True
+                        song['playlist_match_path'] = in_pl_map[k]
+        except Exception as e:
+            print(f"Error comprobando duplicados en Falta Playlist: {e}")
     elif tab == 'rotas':
         if filtro == 'desaparecidas':
             cursor.execute("SELECT COUNT(*) as c FROM canciones_libreria WHERE estado_archivo = 'desaparecida'")
