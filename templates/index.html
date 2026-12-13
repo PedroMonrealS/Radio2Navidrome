@@ -1812,6 +1812,9 @@
                             <button id="btnSendAllLidarr" onclick="startSendAllLidarr()" class="btn btn-info" style="padding: 10px 18px; font-weight: 700;">
                                 🛸 Pedir a Lidarr Todos ({{ counts.descargar }})
                             </button>
+                            <a href="/download_all_yt_pending" onclick="return confirm('¿Enviar a MeTube todas las canciones pendientes de descargar? Se procesarán en segundo plano.')" class="btn" style="background: linear-gradient(135deg, #ef4444, #dc2626); color: white; padding: 10px 18px; font-weight: 700; text-decoration: none;">
+                                🎵 Descargar Pendientes (YT)
+                            </a>
                             <a href="/force_sync" class="btn btn-warning" style="padding: 10px 18px; font-weight: 700;">
                                 🔄 Forzar Sincronización
                             </a>
@@ -1844,7 +1847,10 @@
                                 Canciones que ya tienes descargadas en tu disco pero que actualmente faltan dentro de la playlist <strong style="color: var(--accent-green);">"{{ playlist_name }}"</strong>.
                             </div>
                             {% if counts.playlist > 0 %}
-                            <div>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <a href="/ignore_all_playlist_duplicates" onclick="return confirm('¿Omitir de esta lista todas las canciones que ya existen en la playlist (MP3 duplicados)?')" class="btn" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; font-weight: 700; padding: 10px 16px; text-decoration: none;">
+                                    🧹 Omitir Duplicados
+                                </a>
                                 <a href="/add_all_missing_to_playlist" onclick="return confirm('¿Añadir todas las {{ counts.playlist }} canciones a la playlist?')" class="btn btn-success" style="font-weight: 700; padding: 10px 18px; text-decoration: none;">
                                     ✨ Añadir Todas a la Playlist ({{ counts.playlist }})
                                 </a>
