@@ -10,10 +10,33 @@ METUBE_URL = os.environ.get("METUBE_URL", "http://192.168.100.40:8081").rstrip("
 METUBE_MOVER_URL = os.environ.get("METUBE_MOVER_URL", "http://192.168.100.40:5005").rstrip("/")
 
 
+def _is_done_in_metube(video_url: str) -> bool:
+    """Comprueba en /history de MeTube si la descarga ya terminó por completo."""
+    if not video_url:
+        return True
+    try:
+        r = requests.get(f"{METUBE_URL}/history", timeout=8)
+        if r.status_code == 200:
+            done_list = r.json().get("done") or []
+            return any(item.get("url") == video_url or item.get("id") == video_url for item in done_list)
+    except Exception:
+        pass
+    return False
+
+
 def _move_and_scan_async(song_query: str, video_url: str = None):
-    """Espera a que MeTube termine, llama a la API mover en la Pi, limpia historial de MeTube y escanea Navidrome."""
-    for _ in range(12):  # hasta ~60 segundos
+    """Espera a que MeTube termine por completo, llama a la API mover en la Pi, limpia historial de MeTube y escanea Navidrome."""
+    # Esperar hasta 3 minutos a que aparezca en 'done' de MeTube
+    for _ in range(36):
         time.sleep(5)
+        if _is_done_in_metube(video_url):
+            time.sleep(3)  # margen extra para asegurar cierre de escritura en disco
+            break
+    else:
+        print(f"[MeTubeMover] Tiempo agotado esperando a MeTube para '{song_query}'")
+        return
+
+    for _ in range(4):
         try:
             r = requests.post(f"{METUBE_MOVER_URL}/move", json={"song": song_query}, timeout=10)
             if r.status_code == 200 and r.json().get("success"):
@@ -34,6 +57,7 @@ def _move_and_scan_async(song_query: str, video_url: str = None):
                 return
         except Exception as e:
             print(f"[MeTubeMover] Reintentando mover '{song_query}': {e}")
+        time.sleep(3)
 
 
 def _find_youtube_url(artist: str, title: str):
