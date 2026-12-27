@@ -1708,6 +1708,9 @@
                     <a href="/?tab=playlist" class="tab-btn {% if tab == 'playlist' %}active{% endif %}">
                         🎶 Falta Playlist ({{ counts.playlist }})
                     </a>
+                    <a href="/?tab=aceptadas" class="tab-btn {% if tab == 'aceptadas' %}active{% endif %}">
+                        ✅ Aceptadas ({{ counts.aceptadas }})
+                    </a>
                     <a href="/?tab=rotas" class="tab-btn {% if tab == 'rotas' %}active{% endif %}" 
                        style="{% if counts.rotas > 0 and tab != 'rotas' %}background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.3);{% elif tab == 'rotas' %}background: #ef4444; color: white; border-color: #ef4444;{% endif %}">
                         ⚠️ Huérfanas y Rotas ({{ counts.rotas }})
@@ -1858,6 +1861,17 @@
                             {% endif %}
                         </div>
                     </div>
+                {% elif tab == 'aceptadas' %}
+                    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; margin-bottom: 22px;">
+                        <form action="/" method="GET" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0;">
+                            <input type="hidden" name="tab" value="aceptadas">
+                            <input type="text" name="q" value="{{ q or '' }}" placeholder="🔍 Buscar por artista o título en aceptadas..." style="flex: 1; min-width: 240px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-dark); color: var(--text-primary);">
+                            <button type="submit" class="btn btn-info" style="padding: 10px 18px; font-weight: 700;">Buscar</button>
+                            {% if q %}
+                                <a href="/?tab=aceptadas" class="btn btn-secondary" style="padding: 10px 14px; text-decoration: none;">Limpiar</a>
+                            {% endif %}
+                        </form>
+                    </div>
                 {% elif tab == 'rotas' %}
                     <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; margin-bottom: 22px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
@@ -1978,7 +1992,18 @@
                                         <button onclick="performAction('/add_to_navidrome_playlist/{{ song.id }}', this)" class="btn btn-success">➕ Añadir a Navidrome</button>
                                         <button onclick="performAction('/ignore_playlist/{{ song.id }}', this)" class="btn btn-danger">❌ Omitir</button>
                                     {% endif %}
-                                {% elif tab == 'rotas' %}
+                                {% elif tab == 'aceptadas' %}
+                    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; margin-bottom: 22px;">
+                        <form action="/" method="GET" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0;">
+                            <input type="hidden" name="tab" value="aceptadas">
+                            <input type="text" name="q" value="{{ q or '' }}" placeholder="🔍 Buscar por artista o título en aceptadas..." style="flex: 1; min-width: 240px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-dark); color: var(--text-primary);">
+                            <button type="submit" class="btn btn-info" style="padding: 10px 18px; font-weight: 700;">Buscar</button>
+                            {% if q %}
+                                <a href="/?tab=aceptadas" class="btn btn-secondary" style="padding: 10px 14px; text-decoration: none;">Limpiar</a>
+                            {% endif %}
+                        </form>
+                    </div>
+                {% elif tab == 'rotas' %}
                                     {% if song.estado_archivo == 'renombrada' %}
                                         <button onclick="performAction('/fix_renamed/{{ song.id }}', this)" class="btn btn-success">🛠️ Reparar Enlace & Playlist</button>
                                         <button onclick="performAction('/delete_libreria/{{ song.id }}', this)" class="btn btn-danger">🗑️ Borrar de BD</button>

@@ -201,6 +201,22 @@ def index():
     elif tab == 'duplicados':
         total_items = count_duplicados
         data = dup_info['duplicates'][offset:offset + per_page]
+    elif tab == 'aceptadas':
+        q = request.args.get('q', '').strip()
+        if q:
+            like_q = f"%{q}%"
+            cursor.execute("SELECT COUNT(*) as c FROM canciones_libreria WHERE artist LIKE %s OR title LIKE %s", (like_q, like_q))
+            total_items = cursor.fetchone()['c']
+            cursor.execute("SELECT * FROM canciones_libreria WHERE artist LIKE %s OR title LIKE %s ORDER BY added_at DESC LIMIT %s OFFSET %s", (like_q, like_q, per_page, offset))
+        else:
+            cursor.execute("SELECT COUNT(*) as c FROM canciones_libreria")
+            total_items = cursor.fetchone()['c']
+            cursor.execute("SELECT * FROM canciones_libreria ORDER BY added_at DESC LIMIT %s OFFSET %s", (per_page, offset))
+        data = cursor.fetchall()
+        
+    cursor.execute("SELECT COUNT(*) as c FROM canciones_libreria")
+    count_aceptadas_libreria = cursor.fetchone()['c']
+    q_param = request.args.get('q', '').strip()
         
     data = enrich_songs_with_version_info(data, conn)
     conn.close()
@@ -220,9 +236,11 @@ def index():
                            available_artists=available_artists,
                            total_redundant=total_redundant,
                            playlist_name=playlist_name,
+                           q=q_param,
                            counts={
                                'pendientes': count_pendientes, 
-                               'descargar': count_aceptadas, 
+                               'descargar': count_aceptadas,
+                               'aceptadas': count_aceptadas_libreria, 
                                'rechazadas': count_rechazadas,
                                'playlist': count_sin_playlist,
                                'rotas': count_rotas,
@@ -338,6 +356,42 @@ def download_all_yt_pending():
     import threading
     threading.Thread(target=_batch_yt_worker, daemon=True).start()
     return redirect(url_for('.index', tab='descargar'))
+
+@radio_bp.route('/remove_accepted/<int:song_id>')
+def remove_accepted(song_id):
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT id, title, artist, navidrome_id FROM canciones_libreria WHERE id = %s", (song_id,))
+        row = cursor.fetchone()
+        if row:
+            nav_id = row.get('navidrome_id')
+            pl_id = get_target_playlist_id()
+            if pl_id and nav_id:
+                try:
+                    r_pl = requests.get(f"{NAVIDROME_URL}/rest/getPlaylist.view", params=get_navidrome_params({'id': pl_id}), timeout=10)
+                    entries = r_pl.json().get('subsonic-response', {}).get('playlist', {}).get('entry', [])
+                    idxs = [i for i, e in enumerate(entries) if e.get('id') == nav_id]
+                    if idxs:
+                        del_data = list(get_navidrome_params({'playlistId': pl_id}).items())
+                        for idx in sorted(idxs, reverse=True):
+                            del_data.append(('songIndexToRemove', idx))
+                        requests.post(f"{NAVIDROME_URL}/rest/updatePlaylist.view", data=del_data, timeout=10)
+                except Exception as e:
+                    print(f"Error quitando de playlist Navidrome: {e}")
+
+            cursor.execute("DELETE FROM canciones_libreria WHERE id = %s", (song_id,))
+            cursor.execute(
+                "UPDATE canciones_descubiertas SET estado = 'rechazada' WHERE LOWER(TRIM(artist)) = LOWER(TRIM(%s)) AND LOWER(TRIM(title)) = LOWER(TRIM(%s))",
+                (row['artist'], row['title'])
+            )
+            conn.commit()
+        conn.close()
+    except Exception as e:
+        print(f"Error en /remove_accepted/{song_id}: {e}")
+    if request.args.get('ajax'):
+        return jsonify({"success": True})
+    return redirect(url_for('.index', tab='aceptadas'))
 
 @radio_bp.route('/ignore_all_playlist_duplicates')
 def ignore_all_playlist_duplicates():
