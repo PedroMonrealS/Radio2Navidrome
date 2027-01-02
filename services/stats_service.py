@@ -14,12 +14,13 @@ def get_stats_date_filter(range_val, prefix="e."):
     field = f"{prefix}reproducido_en"
     if range_val == 'today':
         return f"{field} >= CURDATE()"
+    if range_val == 'year':
+        return f"YEAR({field}) = YEAR(CURDATE())"
     interval_map = {
         'week': '7 DAY',
         'month': '1 MONTH',
-        'year': '1 YEAR'
     }
-    interval = interval_map.get(range_val, '1 YEAR')
+    interval = interval_map.get(range_val, '1 MONTH')
     return f"{field} >= DATE_SUB(NOW(), INTERVAL {interval})"
 
 def get_stats(range_val='today'):
